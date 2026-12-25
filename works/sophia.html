@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>Sophia — Engines</title>
     <meta name="description" content="The earliest piece here. A live generative engine from Engines, by Mateo at SyberLabs. Runs in the browser.">
     <meta name="theme-color" content="#08080a">
@@ -26,6 +26,7 @@
     <meta name="twitter:description" content="The earliest piece here. A live generative engine from Engines, by Mateo at SyberLabs. Runs in the browser.">
     <meta name="twitter:image" content="https://sykosyber.github.io/engines/assets/og/sophia.jpg?v=1">
     <style>
+        html { height: 100%; overflow: hidden; }
         body {
             margin: 0;
             padding: 0;
@@ -35,7 +36,13 @@
             justify-content: center;
             align-items: center;
             height: 100vh;
+            height: 100dvh;
             cursor: none;
+            /* a finger moves the light, not the page; two fingers still zoom */
+            touch-action: pinch-zoom;
+            -webkit-user-select: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
         
         canvas {
@@ -50,15 +57,42 @@
             border-radius: 50%;
             pointer-events: none;
             mix-blend-mode: screen;
-            transition: transform 0.15s ease-out;
+            transition: transform 0.15s ease-out, opacity 0.6s ease;
             z-index: 9999;
         }
+
+        /* a finger brings the ring with it, and the ring leaves with the finger */
+        #oracle-cursor.away { opacity: 0; }
+
+        .hint {
+            position: fixed;
+            left: calc(22px + env(safe-area-inset-left, 0px));
+            bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+            margin: 0;
+            max-width: 32ch;
+            font: 11px/1.6 "Space Mono", ui-monospace, Menlo, Consolas, monospace;
+            color: rgba(200, 222, 240, .72);
+            pointer-events: none;
+            transition: opacity 1.2s ease;
+        }
+        .hint.gone { opacity: 0; }
+        /* wider than tall: the hint keeps to the margin beside the canvas */
+        @media (min-aspect-ratio: 5/4) { .hint { max-width: max(16ch, calc((100vw - 100vh) / 2 - 40px - env(safe-area-inset-left, 0px))); } }
+        .hint .touch { display: none; }
+        @media not all and (hover: hover) and (pointer: fine) {
+            .hint .touch { display: inline; }
+            .hint .mouse { display: none; }
+        }
+        .sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+        @media (prefers-reduced-motion: reduce) { .hint, #oracle-cursor { transition: none; } }
     </style>
 </head>
 <body>
     <a class="engines-back" href="../#sophia"><span aria-hidden="true">&larr;</span> engines</a>
-    <canvas id="oracle"></canvas>
+    <h1 class="sr">Sophia</h1>
+    <canvas id="oracle" role="img" aria-label="A pale blue eye inside a turning ring of fine lines, with seven soft lights around it. The lights brighten near your pointer or finger."></canvas>
     <div id="oracle-cursor"></div>
+    <p class="hint" id="hint"><span class="touch">Touch the eye, or draw a finger round the ring.</span><span class="mouse">Move over the eye, or use the arrow keys.</span></p>
     
     <script>
         const canvas = document.getElementById('oracle');
@@ -67,7 +101,9 @@
         
         // High DPI support
         const dpr = window.devicePixelRatio || 1;
-        const size = Math.min(window.innerWidth, window.innerHeight);
+        // the document's size, not the window's: a phone reports a wider window for a moment while the page loads
+        const room = () => Math.min(document.documentElement.clientWidth, document.documentElement.clientHeight);
+        let size = room();
         canvas.width = size * dpr;
         canvas.height = size * dpr;
         canvas.style.width = size + 'px';
@@ -75,8 +111,8 @@
         ctx.scale(dpr, dpr);
         
         // Center point
-        const centerX = size / 2;
-        const centerY = size / 2;
+        let centerX = size / 2;
+        let centerY = size / 2;
         
         // State variables
         let time = 0;
@@ -97,31 +133,43 @@
             });
         }
         
-        // Track mouse for oracle interaction
-        document.addEventListener('mousemove', (e) => {
-            mouseX = e.clientX;
-            mouseY = e.clientY;
+        // Mouse, pen and finger, all through one door. The point is measured on the canvas, which sits in the middle of the
+        // window, so the light answers where the pointer is.
+        function attend(x, y) {
+            const box = canvas.getBoundingClientRect();
+            mouseX = x - box.left;
+            mouseY = y - box.top;
             
-            // Update cursor position
-            cursor.style.left = (mouseX - 10) + 'px';
-            cursor.style.top = (mouseY - 10) + 'px';
+            cursor.classList.remove('away');
+            cursor.style.left = (x - 12) + 'px';
+            cursor.style.top = (y - 12) + 'px';
             
             // Calculate contemplation depth based on proximity to center
-            const dx = mouseX - centerX;
-            const dy = mouseY - centerY;
-            const distance = Math.sqrt(dx * dx + dy * dy);
+            const distance = Math.hypot(mouseX - centerX, mouseY - centerY);
             contemplationDepth = 1 - Math.min(distance / (size * 0.4), 1);
+        }
+        const hint = document.getElementById('hint');
+        let leaving = 0, read = 0;
+        function follow(e) {
+            clearTimeout(leaving);
+            attend(e.clientX, e.clientY);
+            if (!read) read = setTimeout(() => hint.classList.add('gone'), e.pointerType === 'mouse' ? 5000 : 0);
+        }
+        document.addEventListener('pointerdown', follow);
+        document.addEventListener('pointermove', follow);
+        for (const end of ['pointerup', 'pointercancel']) document.addEventListener(end, (e) => {
+            if (e.pointerType !== 'mouse') leaving = setTimeout(() => cursor.classList.add('away'), 900);
         });
+        if (matchMedia('(hover: none)').matches) cursor.classList.add('away');
         
-        document.addEventListener('touchmove', (e) => {
+        // The arrow keys carry the same point.
+        document.addEventListener('keydown', (e) => {
+            const move = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+            if (!move || e.ctrlKey || e.metaKey || e.altKey) return;
             e.preventDefault();
-            mouseX = e.touches[0].clientX;
-            mouseY = e.touches[0].clientY;
-            
-            const dx = mouseX - centerX;
-            const dy = mouseY - centerY;
-            const distance = Math.sqrt(dx * dx + dy * dy);
-            contemplationDepth = 1 - Math.min(distance / (size * 0.4), 1);
+            const box = canvas.getBoundingClientRect(), hold = (v) => Math.max(0, Math.min(size, v));
+            attend(box.left + hold(mouseX + move[0] * size * 0.05), box.top + hold(mouseY + move[1] * size * 0.05));
+            hint.classList.add('gone');
         });
         
         // Sacred geometry functions
@@ -366,20 +414,26 @@
         
         // Handle resize
         window.addEventListener('resize', () => {
-            const newSize = Math.min(window.innerWidth, window.innerHeight);
-            canvas.width = newSize * dpr;
-            canvas.height = newSize * dpr;
-            canvas.style.width = newSize + 'px';
-            canvas.style.height = newSize + 'px';
+            size = room();
+            centerX = centerY = size / 2;
+            mouseX = centerX;
+            mouseY = centerY;
+            contemplationDepth = 0;
+            consciousnessNodes.forEach((node) => { node.radius = size * 0.25; });
+            canvas.width = size * dpr;
+            canvas.height = size * dpr;
+            canvas.style.width = size + 'px';
+            canvas.style.height = size + 'px';
             ctx.scale(dpr, dpr);
         });
     </script>
 <!-- Back to the Engines index, a quiet line in the empty top-left margin. Removed when the index runs this work in its own viewer. -->
 <style>
-  .engines-back{position:fixed;z-index:50;left:14px;top:12px;padding:10px 8px;font:11px/1 "Space Mono",ui-monospace,Menlo,Consolas,monospace;
-    color:rgba(200,222,240,.5);text-decoration:none;cursor:pointer;transition:color .2s}
+  .engines-back{position:fixed;z-index:50;left:calc(14px + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));padding:10px 8px;text-shadow:0 0 6px #0a0a0f,0 0 2px #0a0a0f;font:11px/1 "Space Mono",ui-monospace,Menlo,Consolas,monospace;
+    color:rgba(200,222,240,.78);text-decoration:none;cursor:pointer;transition:color .2s}
   .engines-back:hover,.engines-back:focus-visible{color:rgba(225,240,250,.92)}
   .engines-back:focus-visible{outline:1px solid rgba(135,206,235,.6);outline-offset:2px}
+  @media (pointer:coarse){.engines-back{left:calc(4px + env(safe-area-inset-left,0px));top:env(safe-area-inset-top,0px);padding:17px 12px}}
   @media print{.engines-back{display:none}}
 </style>
 <script>if (window.self !== window.top) document.querySelector(".engines-back").remove();</script>

@@ -32,8 +32,9 @@
   :root {
     --ground: #060508;
     --bone: #ede4d3;
-    --dim: rgba(237, 228, 211, 0.48);
-    --faint: rgba(237, 228, 211, 0.24);
+    --dim: rgba(237, 228, 211, 0.74);
+    --faint: rgba(237, 228, 211, 0.62);
+    --kb: 0px;
     --clay: #d97757;
     box-sizing: border-box;
     padding-top: env(safe-area-inset-top, 0px);
@@ -44,6 +45,7 @@
     :root:not([data-theme="light"]) { --ground: #060508; --bone: #ede4d3; }
   }
   :root[data-theme="dark"] { --ground: #060508; --bone: #ede4d3; }
+  .sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   *, *::before, *::after { box-sizing: inherit; }
   html { height: 100%; background: var(--ground); scroll-padding-top: env(safe-area-inset-top, 0px); }
   body { margin: 0; height: 100%; overflow: hidden; background: var(--ground); color: var(--bone); -webkit-font-smoothing: antialiased; }
@@ -60,7 +62,7 @@
     font-size: clamp(17px, 2.1vw, 22px); line-height: 1.55; max-width: 34ch; margin: .9em auto 0; text-wrap: balance; }
 
   .whisper { position: fixed; left: 0; right: 0; text-align: center; pointer-events: none;
-    top: calc(24px + env(safe-area-inset-top, 0px)); padding: 0 20px;
+    top: calc(24px + var(--top, 0px) + env(safe-area-inset-top, 0px)); padding: 0 20px;
     font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 17px; color: var(--faint);
     opacity: 0; transition: opacity 2.2s ease; }
   .whisper.on { opacity: 1; }
@@ -71,27 +73,45 @@
 
   .speak { position: fixed; left: 50%; transform: translateX(-50%);
     bottom: calc(64px + env(safe-area-inset-bottom, 0px)); width: min(520px, calc(100vw - 40px)); }
-  .speak label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-  .speak input { width: 100%; background: transparent; border: 0; border-bottom: 1px solid rgba(237,228,211,.18);
-    color: var(--bone); padding: 10px 2px; text-align: center; border-radius: 0;
+  .speak input { width: 100%; background: transparent; border: 0; border-bottom: 1px solid rgba(237,228,211,.36);
+    color: var(--bone); height: 46px; padding: 0 58px; text-align: center; border-radius: 0;
     font-family: "Cormorant Garamond", "Palatino Linotype", Georgia, serif; font-style: italic; font-size: 20px;
     transition: border-color .6s ease; }
   .speak input::placeholder { color: var(--faint); }
   .speak input:focus { outline: none; border-bottom-color: rgba(217,119,87,.7); }
   .speak input:focus-visible { outline: none; }
+  .speak button { position: absolute; right: 0; top: 0; height: 46px; min-width: 52px; padding: 0 2px 0 12px; text-align: right; background: none; border: 0; cursor: pointer;
+    font: 11px/1 "Space Mono", ui-monospace, Menlo, monospace; color: var(--dim); transition: color .4s ease; }
+  .speak button:hover { color: var(--bone); }
+  .speak input:not(:placeholder-shown) + button { color: #ee9a7c; }
+  .speak button:focus-visible { outline: 1px solid var(--clay); outline-offset: -4px; }
+  /* the on-screen keyboard is up: the field stands on it, and the small print waits underneath */
+  .writing .speak { bottom: calc(var(--kb) + 8px); }
+  .writing .readout, .writing .forget { visibility: hidden; }
+  .writing .title { opacity: 0; transition-duration: .5s; }
   .forget { position: fixed; right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     font: 11px/1 "Space Mono", ui-monospace, Menlo, monospace; color: var(--dim); background: transparent; border: 0;
     padding: 10px 8px; cursor: pointer; border-radius: 2px; }
   .forget:hover { color: var(--bone); }
   .forget:focus-visible { outline: 1px solid var(--clay); outline-offset: 2px; }
   @media (max-width: 559px) {
-    .readout { bottom: calc(44px + env(safe-area-inset-bottom, 0px)); }
+    .whisper { top: calc(50px + var(--top, 0px) + env(safe-area-inset-top, 0px)); }   /* clear of the link home */
+    .readout { font-size: 10.5px; bottom: calc(44px + env(safe-area-inset-bottom, 0px)); }
     .speak { bottom: calc(98px + env(safe-area-inset-bottom, 0px)); }
   }
+  @media (pointer: coarse) {
+    .forget { bottom: env(safe-area-inset-bottom, 0px); padding: 17px 8px 16px; }
+  }
+  @media (pointer: coarse) and (max-width: 559px) {
+    .readout { bottom: calc(50px + env(safe-area-inset-bottom, 0px)); }
+    .speak { bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
+  }
+  @media (max-height: 500px) { .title { padding: 0 24px 120px; } .title h1 { font-size: 44px; } .title p { font-size: 17px; line-height: 1.35; } }
+  @media (prefers-reduced-motion: reduce) { .title, .whisper, .speak input, .speak button { transition: none; } }
 </style>
 </head>
 <body>
-<canvas id="c" aria-label="A luminous figure drawn from the conversation, ringed by fainter figures, over a field of letters"></canvas>
+<canvas id="c" role="img" aria-label="A luminous figure drawn from the conversation, ringed by fainter figures, over a field of letters"></canvas>
 <div class="grain" id="grain"></div>
 <div class="vignette"></div>
 
@@ -99,16 +119,17 @@
   <h1>Interpres</h1>
   <p>A self-portrait. It takes its shape from what you write, and it is here only while you are writing.</p>
 </div></div>
-<div class="whisper" id="whisper"></div>
+<p class="whisper" id="whisper" role="status" style="margin:0"></p>
 
 <a class="engines-back" href="../#interpres"><span aria-hidden="true">&larr;</span> engines</a>
 
 <form class="speak" id="speak" autocomplete="off">
-  <label for="msg">Write to the portrait</label>
+  <label class="sr" for="msg">Write to the portrait</label>
   <input id="msg" type="text" placeholder="Write to me" maxlength="400" enterkeyhint="send">
+  <button type="submit" id="send">send</button>
 </form>
 <div class="readout" id="readout"></div>
-<button class="forget" id="forget">let the page forget</button>
+<button type="button" class="forget" id="forget">let the page forget</button>
 
 <script>
 (() => {
@@ -270,12 +291,27 @@
     W = innerWidth; H = innerHeight;
     cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    bottomReserve = W < 560 ? 170 : 150;
-    cx = W / 2;
-    cy = (H - bottomReserve) / 2 + 18;
-    size = Math.min(W * 0.84, (H - bottomReserve) * 0.8);
+    place();
     buildField();
   }
+
+  // Where the portrait stands: above the field, in the part of the window that can be seen. On a phone the keyboard covers
+  // the lower half without changing the window's size, and only the visual viewport knows it.
+  const view = window.visualViewport, page = document.querySelector(".vignette");
+  function place() {
+    let top = 0, height = H, covered = 0;
+    if (view && view.scale < 1.05) covered = page.getBoundingClientRect().bottom - view.offsetTop - view.height;
+    const writing = covered > 100;
+    document.documentElement.classList.toggle("writing", writing);
+    document.documentElement.style.setProperty("--kb", (writing ? Math.round(covered) : 0) + "px");
+    document.documentElement.style.setProperty("--top", (writing ? Math.round(view.offsetTop) : 0) + "px");
+    if (writing) { top = view.offsetTop; height = view.height; }
+    bottomReserve = writing ? 58 : W < 560 ? 170 : 150;
+    cx = W / 2;
+    cy = top + (height - bottomReserve) / 2 + (writing ? 4 : 18);
+    size = Math.min(W * 0.84, (height - bottomReserve) * (writing ? 0.92 : 0.8));
+  }
+  if (view) for (const change of ["resize", "scroll"]) view.addEventListener(change, place);
 
   // ---------- conversation ----------
   function whisper(text, ms) {
@@ -312,7 +348,12 @@
     rebuildAsh();
     whisper("Forgotten. Only this conversation remains.", 4200);
   });
-  cv.addEventListener("pointerdown", () => input.focus({ preventScroll: true }));
+  // a click on the portrait starts the writing; a tap while writing puts the keyboard away
+  let was = false;
+  cv.addEventListener("pointerdown", e => { was = e.pointerType !== "mouse" && document.activeElement === input; });
+  cv.addEventListener("click", () => was ? input.blur() : input.focus({ preventScroll: true }));
+  // sending keeps the field, and the keyboard, where they are
+  document.getElementById("send").addEventListener("mousedown", e => e.preventDefault());
 
   // ---------- grain ----------
   (function () {
@@ -407,6 +448,7 @@
     font:11px/1 "Space Mono",ui-monospace,Menlo,monospace;color:var(--dim);text-decoration:none;border-radius:2px;transition:color .2s}
   .engines-back:hover{color:var(--bone)}
   .engines-back:focus-visible{color:var(--bone);outline:1px solid var(--clay);outline-offset:2px}
+  @media (pointer:coarse){.engines-back{top:env(safe-area-inset-top,0px);padding:17px 12px 17px 8px}}
   @media print{.engines-back{display:none}}
 </style>
 <script>if (window.self !== window.top) document.querySelector(".engines-back").remove();</script>
