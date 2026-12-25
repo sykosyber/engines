@@ -26,6 +26,7 @@
     <meta name="twitter:description" content="The earliest piece here. A live generative engine from Engines, by Mateo at SyberLabs. Runs in the browser.">
     <meta name="twitter:image" content="https://sykosyber.github.io/engines/assets/og/sophia.jpg?v=1">
     <style>
+        html { height: 100%; overflow: hidden; }
         body {
             margin: 0;
             padding: 0;
@@ -100,7 +101,9 @@
         
         // High DPI support
         const dpr = window.devicePixelRatio || 1;
-        let size = Math.min(window.innerWidth, window.innerHeight);
+        // the document's size, not the window's: a phone reports a wider window for a moment while the page loads
+        const room = () => Math.min(document.documentElement.clientWidth, document.documentElement.clientHeight);
+        let size = room();
         canvas.width = size * dpr;
         canvas.height = size * dpr;
         canvas.style.width = size + 'px';
@@ -411,7 +414,7 @@
         
         // Handle resize
         window.addEventListener('resize', () => {
-            size = Math.min(window.innerWidth, window.innerHeight);
+            size = room();
             centerX = centerY = size / 2;
             mouseX = centerX;
             mouseY = centerY;
