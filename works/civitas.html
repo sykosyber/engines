@@ -185,7 +185,8 @@ let W = 0, H = 0, DPR = 1;
 let seed = 0, rnd = null, P = null;
 let horizonY = 0;
 let lanes = [], motes = [], liveWin = [], glows = [];
-let density = 1, reflectOn = true, trailsOn = true, paused = false;
+// a figure is as tall as the screen allows, so a narrow street starts with fewer of them; a street wider than it is tall keeps its crowd
+let density = Math.max(0.35, Math.min(1, innerWidth < innerHeight ? 0.8 * innerWidth / innerHeight : 1)), reflectOn = true, trailsOn = true, paused = false;
 let last = 0, clock = 0, pop = 0, shown = -1, unseen = true;
 
 /* ---------- seeded randomness ---------- */
