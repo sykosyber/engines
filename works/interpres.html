@@ -62,7 +62,7 @@
     font-size: clamp(17px, 2.1vw, 22px); line-height: 1.55; max-width: 34ch; margin: .9em auto 0; text-wrap: balance; }
 
   .whisper { position: fixed; left: 0; right: 0; text-align: center; pointer-events: none;
-    top: calc(24px + env(safe-area-inset-top, 0px)); padding: 0 20px;
+    top: calc(24px + var(--top, 0px) + env(safe-area-inset-top, 0px)); padding: 0 20px;
     font-family: "Cormorant Garamond", Georgia, serif; font-style: italic; font-size: 17px; color: var(--faint);
     opacity: 0; transition: opacity 2.2s ease; }
   .whisper.on { opacity: 1; }
@@ -89,13 +89,13 @@
   .writing .speak { bottom: calc(var(--kb) + 8px); }
   .writing .readout, .writing .forget { visibility: hidden; }
   .writing .title { opacity: 0; transition-duration: .5s; }
-  .writing .whisper { top: calc(var(--top, 0px) + 10px); }
   .forget { position: fixed; right: calc(12px + env(safe-area-inset-right, 0px)); bottom: calc(10px + env(safe-area-inset-bottom, 0px));
     font: 11px/1 "Space Mono", ui-monospace, Menlo, monospace; color: var(--dim); background: transparent; border: 0;
     padding: 10px 8px; cursor: pointer; border-radius: 2px; }
   .forget:hover { color: var(--bone); }
   .forget:focus-visible { outline: 1px solid var(--clay); outline-offset: 2px; }
   @media (max-width: 559px) {
+    .whisper { top: calc(50px + var(--top, 0px) + env(safe-area-inset-top, 0px)); }   /* clear of the link home */
     .readout { font-size: 10.5px; bottom: calc(44px + env(safe-area-inset-bottom, 0px)); }
     .speak { bottom: calc(98px + env(safe-area-inset-bottom, 0px)); }
   }
