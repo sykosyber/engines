@@ -31,8 +31,8 @@
 <style>
   :root{
     --ink:#0a0a0e;
-    --ash:rgba(226,222,214,0.62);
-    --ash-dim:rgba(226,222,214,0.30);
+    --ash:rgba(226,222,214,0.86);
+    --ash-dim:rgba(226,222,214,0.66);
     --rule:rgba(226,222,214,0.14);
   }
   *{box-sizing:border-box;margin:0;padding:0}
@@ -65,54 +65,108 @@
   }
   .title small{
     display:block;margin-top:1.1em;font-family:'Space Mono',monospace;font-style:normal;
-    font-size:10px;letter-spacing:.42em;color:rgba(236,232,224,.42);text-indent:.42em;
+    font-size:10px;letter-spacing:.42em;color:rgba(236,232,224,.8);text-indent:.42em;
   }
   @keyframes card{0%{opacity:0}14%{opacity:1}68%{opacity:1}100%{opacity:0}}
 
+  /* The panel stands on its button: the button stays where it is, and the controls open above it. */
   .panel{
-    position:fixed;z-index:5;left:18px;bottom:16px;
-    font-size:10.5px;line-height:1.85;letter-spacing:.06em;
-    background:rgba(8,8,12,.52);backdrop-filter:blur(7px);
-    border:1px solid var(--rule);border-radius:2px;padding:11px 14px 12px;
-    max-width:min(76vw,300px);transition:opacity .45s ease;
+    --side:18px;--foot:16px;
+    position:fixed;z-index:5;left:calc(var(--side) + env(safe-area-inset-left,0px));bottom:calc(var(--foot) + env(safe-area-inset-bottom,0px));
+    display:flex;flex-direction:column-reverse;width:292px;
+    max-width:calc(100vw - 2*var(--side) - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));
+    max-height:calc(100vh - 76px);max-height:calc(100dvh - 76px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+    font-size:11px;letter-spacing:.06em;background:rgba(8,8,12,.86);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
+    border:1px solid var(--rule);
   }
-  .panel[hidden]{display:none}
-  .panel h1{
-    font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-weight:400;
-    font-size:19px;letter-spacing:.06em;color:rgba(236,232,224,.92);margin-bottom:2px;
+  .folded .panel{width:auto}
+  .panel button{
+    display:flex;align-items:center;gap:12px;min-width:0;border:0;border-radius:0;background:none;color:var(--ash);
+    font:inherit;letter-spacing:inherit;text-align:left;cursor:pointer;transition:color .2s,background .2s;
   }
-  .panel .meta{color:var(--ash-dim);margin-bottom:9px;padding-bottom:8px;border-bottom:1px solid var(--rule)}
-  .panel dl{display:grid;grid-template-columns:auto 1fr;column-gap:12px}
-  .panel dt{color:rgba(236,232,224,.80)}
-  .panel dd{color:var(--ash-dim)}
-  .panel .foot{margin-top:8px;color:rgba(226,222,214,.22);font-size:9.5px;letter-spacing:.12em}
-  @media (max-width:560px){ .panel{left:10px;bottom:10px;font-size:10px} }
+  .panel button:hover{color:#fff;background:rgba(226,222,214,.07)}
+  .panel button:focus-visible{outline:1px solid var(--ash);outline-offset:-3px}
+  .panel kbd{color:var(--ash-dim)}
+  .panel .fold{flex:none;min-height:44px;padding:0 15px;gap:14px}
+  .fold span:first-child{font:italic 400 20px/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.06em;color:rgba(236,232,224,.96)}
+  .controls{overflow-y:auto;overscroll-behavior:contain;border-bottom:1px solid var(--rule);animation:rise .35s ease}
+  @keyframes rise{from{opacity:0}}
+  .meta{padding:12px 15px 11px;color:var(--ash-dim);border-bottom:1px solid var(--rule)}
+  .acts{padding:6px 0}
+  .acts button{width:100%;min-height:27px;padding:0 15px}
+  .acts kbd{flex:none;width:38px}
+  /* a square that fills while the thing is on */
+  .acts [aria-pressed]::after{content:"";flex:none;width:7px;height:7px;margin-left:auto;margin-right:2px;border:1px solid currentColor}
+  .acts [aria-pressed=true]::after{background:currentColor}
+  .acts em{display:none;font-style:normal;color:var(--ash-dim)}
+  .foot{padding:0 15px 11px;color:var(--ash-dim);font-size:10px;letter-spacing:.12em}
+  @media not all and (hover:hover) and (pointer:fine){
+    .panel{width:330px;font-size:12px;letter-spacing:.03em}
+    .acts{display:grid;grid-template-columns:1fr 1fr;gap:1px;padding:0;background:var(--rule)}
+    .acts button{min-height:44px;background:#0b0b0f}
+    .acts button:hover{color:var(--ash);background:#0b0b0f}
+    .acts button:active{color:#fff;background:#1b1b21}
+    .acts .wide{grid-column:1/-1}
+    .acts em{display:inline;margin-left:auto}
+    .foot{display:none}
+  }
+  @media (max-width:560px){ .panel{--side:10px;--foot:10px} }
+  @media (max-width:374px){ .panel button{gap:8px;padding:0 12px} .acts em{display:none!important} }
+  @media (prefers-reduced-motion:reduce){ .controls{animation:none} .panel button{transition:none} }
+  .sr{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  [hidden]{display:none!important}
+  .fold i{flex:none;width:11px;height:11px;margin-left:auto;background:linear-gradient(currentColor,currentColor) 50% 50%/11px 1px no-repeat,linear-gradient(currentColor,currentColor) 50% 50%/1px 11px no-repeat}
+  .fold[aria-expanded=true] i{background-size:11px 1px,0 0}
+  kbd{font:inherit}
+  @media not all and (hover:hover) and (pointer:fine){kbd{display:none}}
   @media (prefers-reduced-motion:reduce){ .grain{animation:none} .title{animation:card 5s ease-in-out forwards} }
 </style>
 </head>
 <body>
-<canvas id="stage"></canvas>
+<canvas id="stage" role="img" aria-label="A city street at night. Figures made of light walk past in rows, with lit towers behind them."></canvas>
 <div class="vig"></div>
 <div class="grain"></div>
-<div class="title" id="card">Civitas<small>souls in passage</small></div>
+<h1 class="sr">Civitas</h1>
+<div class="title" id="card" aria-hidden="true">Civitas<small>souls in passage</small></div>
 
 <a class="engines-back" href="../#civitas"><span aria-hidden="true">&larr;</span> engines</a>
 
 <div class="panel" id="panel">
-  <h1>Civitas</h1>
-  <div class="meta"><span id="m-seed">seed</span> &nbsp;/&nbsp; <span id="m-pal">palette</span> &nbsp;/&nbsp; <span id="m-pop">0 souls</span></div>
-  <dl>
-    <dt>space</dt><dd>another city</dd>
-    <dt>&uarr; &darr;</dt><dd>population</dd>
-    <dt>r</dt><dd>reflections</dd>
-    <dt>t</dt><dd>light trails</dd>
-    <dt>p</dt><dd>hold the hour</dd>
-    <dt>s</dt><dd>save this frame</dd>
-    <dt>h</dt><dd>hide this panel</dd>
-    <dt>click</dt><dd>summon a passer-by</dd>
-  </dl>
-  <div class="foot">syberlabs</div>
+  <button type="button" class="fold" aria-expanded="true" aria-controls="controls"><span aria-hidden="true">Civitas</span><span>controls</span><kbd aria-hidden="true">h</kbd><i></i></button>
+  <div class="controls" id="controls" role="group" aria-label="Controls">
+    <p class="meta"><span id="m-seed">seed</span> &nbsp;/&nbsp; <span id="m-pal">palette</span> &nbsp;/&nbsp; <span id="m-pop">0 souls</span></p>
+    <div class="acts">
+      <button type="button" class="wide" data-do="city"><kbd aria-hidden="true">space</kbd>another city</button>
+      <button type="button" data-do="fewer"><kbd aria-hidden="true">&darr;</kbd>fewer people</button>
+      <button type="button" data-do="more"><kbd aria-hidden="true">&uarr;</kbd>more people</button>
+      <button type="button" data-do="reflections" aria-pressed="true"><kbd aria-hidden="true">r</kbd>reflections</button>
+      <button type="button" data-do="trails" aria-pressed="true"><kbd aria-hidden="true">t</kbd>light trails</button>
+      <button type="button" data-do="hold" aria-pressed="false"><kbd aria-hidden="true">p</kbd>hold the hour</button>
+      <button type="button" data-do="save"><kbd aria-hidden="true">s</kbd>save this frame</button>
+      <button type="button" class="wide" data-do="summon"><kbd aria-hidden="true">click</kbd>summon a passer-by<em>or tap the street</em></button>
+    </div>
+    <p class="foot">syberlabs</p>
+  </div>
 </div>
+<p class="sr" id="say" role="status"></p>
+<script>
+/* The panel folds down to its own button. The h key does the same, and a folded panel is out of the tab order. It starts
+   folded on a phone and open on anything larger. This block is the same in every engine with a panel. */
+const typing = e => e.ctrlKey || e.metaKey || e.altKey || !e.key || !!e.target.matches?.('select,textarea,input:not([type=range],[type=checkbox])');
+const say = text => { document.getElementById('say').textContent = text; };
+(() => {
+  const button = document.querySelector('.fold'), panel = document.getElementById(button.getAttribute('aria-controls'));
+  const fold = open => {
+    if (!open && panel.contains(document.activeElement)) button.focus();
+    panel.hidden = !open;
+    button.setAttribute('aria-expanded', open);
+    document.documentElement.classList.toggle('folded', !open);
+  };
+  button.addEventListener('click', () => fold(panel.hidden));
+  addEventListener('keydown', e => { if (!typing(e) && !e.repeat && e.key.toLowerCase() === 'h') fold(panel.hidden); });
+  fold(!matchMedia('(max-width:760px),(max-height:500px)').matches);
+})();
+</script>
 
 <script>
 (() => {
@@ -132,7 +186,7 @@ let seed = 0, rnd = null, P = null;
 let horizonY = 0;
 let lanes = [], motes = [], liveWin = [], glows = [];
 let density = 1, reflectOn = true, trailsOn = true, paused = false;
-let last = 0, clock = 0, pop = 0;
+let last = 0, clock = 0, pop = 0, shown = -1, unseen = true;
 
 /* ---------- seeded randomness ---------- */
 function mulberry32(a){
@@ -747,7 +801,8 @@ function frame(now){
   if (!last) last = now;
   let dt = (now - last) / 1000;
   last = now;
-  if (paused) return;
+  if (paused && !unseen) return;   // held, but a city not yet seen gets one frame
+  unseen = false;
   dt = Math.min(0.05, dt);
 
   step(dt);
@@ -762,7 +817,7 @@ function frame(now){
   drawMotes(ctx, dt);
   ctx.globalCompositeOperation = 'source-over';
 
-  document.getElementById('m-pop').textContent = pop + ' souls';
+  if (pop !== shown) document.getElementById('m-pop').textContent = (shown = pop) + ' souls';
 }
 
 /* ---------- assembly ---------- */
@@ -780,6 +835,7 @@ function build(s){
   tx.clearRect(0,0,W,H);
   document.getElementById('m-seed').textContent = 'seed ' + seed.toString(36);
   document.getElementById('m-pal').textContent = P.name;
+  unseen = true;
   try { if (location.hash.slice(1) !== String(seed)) history.replaceState(null,'','#'+seed); } catch (e) {}
 }
 
@@ -789,20 +845,46 @@ function newCity(){
 }
 
 /* ---------- input ---------- */
+// every action has a button and a key; the keys are the ones the buttons show
+const acts = {
+  city(){ newCity(); return 'Another city: ' + P.name; },
+  fewer(){ density = Math.max(0.2, density - 0.2); return recap(); },
+  more(){ density = Math.min(2.4, density + 0.2); return recap(); },
+  reflections(){ reflectOn = !reflectOn; return press('reflections', reflectOn); },
+  trails(){ trailsOn = !trailsOn; return press('trails', trailsOn); },
+  hold(){ paused = !paused; return press('hold', paused); },
+  save(){ save(); return 'Frame saved'; },
+  summon(){ summon(W * (0.2 + 0.6*Math.random()), H * 0.8); return 'A passer-by is on the way'; }
+};
+const KEYS = { arrowdown:'fewer', arrowup:'more', r:'reflections', t:'trails', p:'hold', s:'save' };
+const button = name => document.querySelector(`[data-do="${name}"]`);
+function press(name, on){
+  button(name).setAttribute('aria-pressed', on);
+  return button(name).lastChild.textContent + (on ? ' on' : ' off');
+}
+for (const name in acts) button(name).addEventListener('click', () => {
+  const said = acts[name]();
+  if (!button(name).hasAttribute('aria-pressed')) say(said);   // a toggle speaks for itself
+});
+
+// space belongs to a button only when Tab brought the visitor to it
+let tabbed = false;
+addEventListener('pointerdown', () => { tabbed = false; }, true);
+const ownSpace = e => tabbed && e.target.matches?.('a,button');
+addEventListener('keyup', e => { if (e.code === 'Space' && !ownSpace(e)) e.preventDefault(); });
 addEventListener('keydown', e => {
-  const k = e.key.toLowerCase();
-  if (e.code === 'Space'){ e.preventDefault(); newCity(); }
-  else if (k === 'arrowup'){ e.preventDefault(); density = Math.min(2.4, density + 0.2); recap(); }
-  else if (k === 'arrowdown'){ e.preventDefault(); density = Math.max(0.2, density - 0.2); recap(); }
-  else if (k === 'r') reflectOn = !reflectOn;
-  else if (k === 't') trailsOn = !trailsOn;
-  else if (k === 'p') paused = !paused;
-  else if (k === 'h') document.getElementById('panel').hidden = !document.getElementById('panel').hidden;
-  else if (k === 's') save();
+  if (e.key === 'Tab') tabbed = true;
+  if (typing(e)) return;
+  const name = e.code === 'Space' ? (ownSpace(e) ? '' : 'city') : KEYS[e.key.toLowerCase()];
+  if (!name) return;
+  if (e.code === 'Space' || e.key.startsWith('Arrow')) e.preventDefault();
+  say(acts[name]());
 });
 
 function recap(){
-  for (const L of lanes) L.cap = Math.max(2, Math.round(L.base * density));
+  let people = 0;
+  for (const L of lanes) people += L.cap = Math.max(2, Math.round(L.base * density));
+  return people + ' people';
 }
 
 function save(){
@@ -815,13 +897,16 @@ function save(){
 }
 
 // a passer-by called into being where you touch
-stage.addEventListener('pointerdown', e => {
+stage.addEventListener('pointerdown', e => summon(e.clientX, e.clientY));
+function summon(x, y){
   let best = lanes[0], bd = Infinity;
-  for (const L of lanes){ const d = Math.abs(L.y - e.clientY); if (d < bd){ bd = d; best = L; } }
-  const a = makeAgent(best, e.clientX, false);
+  for (const L of lanes){ const d = Math.abs(L.y - y); if (d < bd){ bd = d; best = L; } }
+  const a = makeAgent(best, x, false);
   a.a = 0; a.aT = 1;
+  // the lane makes room, or the next step would send the newcomer away; a crowded lane lets its first walker go instead
+  if (best.cap < best.base*3) best.cap++; else best.agents.shift();
   best.agents.push(a);
-});
+}
 
 addEventListener('resize', () => { clearTimeout(window.__rz); window.__rz = setTimeout(resize, 140); });
 
@@ -836,10 +921,11 @@ requestAnimationFrame(frame);
 </script>
 <!-- Back to the Engines index, in the panel's own type, top left where the sky is empty. Removed when the index runs this work in its own viewer. -->
 <style>
-  .engines-back{position:fixed;z-index:6;left:calc(18px + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));padding:8px 0;
-    font:400 10.5px/1 'Space Mono',ui-monospace,monospace;letter-spacing:.12em;color:var(--ash);text-decoration:none;transition:color .2s}
+  .engines-back{position:fixed;z-index:6;left:calc(18px + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));padding:8px 0;text-shadow:0 0 6px #08080a,0 0 2px #08080a;
+    font:400 11px/1 'Space Mono',ui-monospace,monospace;letter-spacing:.12em;color:var(--ash);text-decoration:none;transition:color .2s}
   .engines-back:hover,.engines-back:focus-visible{color:rgba(236,232,224,.95)}
   .engines-back:focus-visible{outline:1px solid var(--ash);outline-offset:4px}
+  @media (pointer:coarse){.engines-back{top:env(safe-area-inset-top,0px);padding:17px 12px 17px 0}}
   @media (max-width:560px){.engines-back{left:calc(10px + env(safe-area-inset-left,0px))}}
   @media print{.engines-back{display:none}}
 </style>
